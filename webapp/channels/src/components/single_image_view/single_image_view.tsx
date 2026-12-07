@@ -15,7 +15,6 @@ import FilePreviewModal from 'components/file_preview_modal';
 import SizeAwareImage from 'components/size_aware_image';
 
 import {FileTypes, HttpHeaders, ModalIdentifiers} from 'utils/constants';
-import {getFailedFileImageStatus, rememberFailedImageLoad} from 'utils/failed_file_images';
 import {
     getFileType,
 } from 'utils/utils';
@@ -92,12 +91,6 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
             return;
         }
 
-        if (getFailedFileImageStatus(this.getPreviewURL()) !== undefined) {
-            // The preview failed to load recently, so the fallback is shown and there's no inline image to check.
-            this.setState({thumbnailCheckComplete: true, thumbnailRejected: false});
-            return;
-        }
-
         const controller = new AbortController();
         this.thumbnailCheck = controller;
         const thumbnailUrl = getFileThumbnailUrl(fileInfo.id);
@@ -153,13 +146,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
         this.setState({loaded: true});
     };
 
-    getPreviewURL = () => {
-        const {has_preview_image: hasPreviewImage, id} = this.props.fileInfo;
-        return hasPreviewImage ? getFilePreviewUrl(id) : getFileUrl(id);
-    };
-
     imageLoadFailed = () => {
-        rememberFailedImageLoad(this.getPreviewURL());
         this.setState({imageFailed: true});
     };
 
@@ -223,9 +210,9 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
             );
         }
 
-        const fileURL = getFileUrl(fileInfo.id);
-        const previewURL = this.getPreviewURL();
-        const imageFailed = this.state.imageFailed || getFailedFileImageStatus(previewURL) !== undefined;
+        const {has_preview_image: hasPreviewImage, id} = fileInfo;
+        const fileURL = getFileUrl(id);
+        const previewURL = hasPreviewImage ? getFilePreviewUrl(id) : fileURL;
         const renderPlaceholderOnly = !thumbnailCheckComplete;
 
         const previewHeight = fileInfo.height;
@@ -341,7 +328,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
                             style={styleIfSvgWithDimensions}
                         >
                             <div className={classNames(permalinkClass)}>
-                                {imageFailed ? (
+                                {this.state.imageFailed ? (
                                     <button
                                         type='button'
                                         className='single-image-view__fallback post-image file-icon generic'
