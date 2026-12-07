@@ -9,7 +9,6 @@ import type {FileInfo} from '@mattermost/types/files';
 
 import {getFilePreviewUrl, getFileUrl} from 'mattermost-redux/utils/file_utils';
 
-import {getFailedFileImageStatus, rememberFailedImageLoad} from 'utils/failed_file_images';
 import {isGIFImage} from 'utils/utils';
 
 import TileUtilityButtons from './tile_utility_buttons';
@@ -48,12 +47,7 @@ const ImageTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
     }, [handleActivate]);
 
     const src = isGIFImage(fileInfo.extension) ? getFileUrl(fileInfo.id) : getFilePreviewUrl(fileInfo.id);
-    const imageFailed = failedSrc === src || getFailedFileImageStatus(src) !== undefined;
-
-    const handleImageError = useCallback(() => {
-        rememberFailedImageLoad(src);
-        setFailedSrc(src);
-    }, [src]);
+    const imageFailed = failedSrc === src;
 
     const label = formatMessage(
         {id: 'media_gallery.image_label', defaultMessage: 'Image {current} of {total}: {name}'},
@@ -90,7 +84,7 @@ const ImageTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
                     loading='lazy'
                     style={imgStyle}
                     onClick={handleImageClick}
-                    onError={handleImageError}
+                    onError={() => setFailedSrc(src)}
                 />
             )}
             <TileUtilityButtons
