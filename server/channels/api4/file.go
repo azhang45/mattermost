@@ -913,12 +913,9 @@ func fileImageReader(a *app.App, path string) (filestore.ReadCloseSeeker, *model
 	return nil, appErr
 }
 
-// fileImageReaderWithRegeneration reads a preview or thumbnail. If it is missing, a GET request
-// first tries to regenerate it from the original. A HEAD request only reports whether the image
-// exists, so it never starts a regeneration of its own.
-func fileImageReaderWithRegeneration(c *Context, r *http.Request, info *model.FileInfo, path string) (filestore.ReadCloseSeeker, *model.AppError) {
+func fileImageReaderWithRegeneration(c *Context, info *model.FileInfo, path string) (filestore.ReadCloseSeeker, *model.AppError) {
 	reader, err := fileImageReader(c.App, path)
-	if err == nil || err.StatusCode != http.StatusNotFound || r.Method == http.MethodHead {
+	if err == nil || err.StatusCode != http.StatusNotFound {
 		return reader, err
 	}
 
@@ -982,7 +979,7 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := fileImageReaderWithRegeneration(c, r, info, info.ThumbnailPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, info, info.ThumbnailPath)
 	if err != nil {
 		c.Err = err
 		return
@@ -1117,7 +1114,7 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := fileImageReaderWithRegeneration(c, r, info, info.PreviewPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, info, info.PreviewPath)
 	if err != nil {
 		c.Err = err
 		return
